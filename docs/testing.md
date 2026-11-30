@@ -8,13 +8,15 @@ directly as evidence.
 The logic under test lives in plain functions, not inside page components, and the pages call
 these same functions:
 
-| Function                                            | File                 | Used by                                           |
-| --------------------------------------------------- | -------------------- | ------------------------------------------------- |
-| `compareOptions(offers, medicineId, sort, filters)` | `src/lib/pricing.ts` | Options page (`/compare/:id`)                     |
-| `bestOffer(offers, medicineId)`, `cheapestOffer(…)` | `src/lib/pricing.ts` | medicine page, medicine cards, "Best price" badge |
-| `orderTotals(items, method)`                        | `src/lib/pricing.ts` | cart, checkout                                    |
-| `getWarnings(medicine, conditions)`                 | `src/lib/health.ts`  | `HealthWarning` component on the medicine page    |
-| `useVoiceSearch(…)`, `voiceErrorMessage(code)`      | `src/lib/voice.ts`   | microphone button in `SearchBar` (home, search)   |
+| Function                                                                         | File                  | Used by                                           |
+| -------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------- |
+| `compareOptions(offers, medicineId, sort, filters)`                              | `src/lib/pricing.ts`  | Options page (`/compare/:id`)                     |
+| `bestOffer(offers, medicineId)`, `cheapestOffer(…)`                              | `src/lib/pricing.ts`  | medicine page, medicine cards, "Best price" badge |
+| `orderTotals(items, method)`                                                     | `src/lib/pricing.ts`  | cart, checkout                                    |
+| `getWarnings(medicine, conditions)`                                              | `src/lib/health.ts`   | `HealthWarning` component on the medicine page    |
+| `useVoiceSearch(…)`, `voiceErrorMessage(code)`                                   | `src/lib/voice.ts`    | microphone button in `SearchBar` (home, search)   |
+| `validateUrgentOrder`, `createUrgentRequest`, `sortRequests`, `setRequestStatus` | `src/lib/requests.ts` | urgent order form (Emergency), admin Requests tab |
+| `useMyLocation`, `formatCoords`, `locationErrorMessage`                          | `src/lib/location.ts` | "Show my location" on the Emergency screen        |
 
 ## User stories → acceptance criteria → tests
 
@@ -26,6 +28,12 @@ so that I don't buy the wrong one.
 
 **US3** — As an elderly user who finds typing hard, I want to search by speaking, so that I can
 find a medicine without the keyboard.
+
+**US4** — As a pharmacy operator, I want urgent phone orders listed with the most urgent and newest
+first, so that I call people back quickly.
+
+**US5** — As an elderly user in an emergency, I want to call an ambulance safely, know what to tell
+the operator and order medicine urgently, so that I get help fast.
 
 | Story | Acceptance criterion                                                                            | Test (file › name)                                                                                                       | Status  |
 | ----- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------- |
@@ -43,37 +51,52 @@ find a medicine without the keyboard.
 | US3   | **AC4** Microphone permission denied → "Microphone access is blocked…"                          | `voice-search.test.tsx` › US3-AC4: explains in plain English when microphone access is blocked                           | ✅ Pass |
 | US3   | **AC5** Nothing heard → "We didn't hear anything. Try again."                                   | `voice-search.test.tsx` › US3-AC5: says 'We didn't hear anything' when speech ends with no words                         | ✅ Pass |
 | US3   | **AC6** Stop cancels listening and resets the button, without searching                         | `voice-search.test.tsx` › US3-AC6: Stop cancels listening and resets the button without searching                        | ✅ Pass |
+| US4   | **AC1** Required fields are checked with clear messages                                         | `requests.test.ts` › US4-AC1: accepts a complete form / gives a clear message for every missing required field (2 tests) | ✅ Pass |
+| US4   | **AC2** A sent order is saved as type "urgent", status "New", with the time                     | `requests.test.ts` › US4-AC2: saves type 'urgent', status 'New', the time and the trimmed form                           | ✅ Pass |
+| US4   | **AC3** Urgent requests first, then newest first                                                | `requests.test.ts` › US4-AC3: shows urgent requests first, then the newest first                                         | ✅ Pass |
+| US4   | **AC4** Status New → Called back → Closed; New ones are counted on the tab                      | `requests.test.ts` › US4-AC4: changes the status New → Called back → Closed and counts the New ones                      | ✅ Pass |
+| US5   | **AC1** "Call ambulance" asks first; "Yes, call 103" is a tel:103 link                          | `emergency.test.tsx` › US5-AC1: asks first, and the confirm button is a real tel:103 link                                | ✅ Pass |
+| US5   | **AC2** 103 is always shown large, with "On a computer? Call 103 from your phone."              | `emergency.test.tsx` › US5-AC2: always shows 103 large, with a hint for computers                                        | ✅ Pass |
+| US5   | **AC3** The operator card shows the default address, and conditions only with consent           | `emergency.test.tsx` › US5-AC3: shows the default address and health conditions only with consent                        | ✅ Pass |
+| US5   | **AC4** "Show my location" shows rounded coordinates, accuracy and Copy; nothing is saved       | `emergency.test.tsx` › US5-AC4: shows rounded coordinates and accuracy with a Copy button                                | ✅ Pass |
+| US5   | **AC5** Location permission denied → a plain-English message                                    | `emergency.test.tsx` › US5-AC5: explains a blocked location permission in plain English                                  | ✅ Pass |
+| US5   | **AC6** Empty required fields show red messages and nothing is saved                            | `emergency.test.tsx` › US5-AC6: shows red messages for empty required fields and saves nothing                           | ✅ Pass |
+| US5   | **AC7** Sending saves an urgent request and shows the call-back confirmation                    | `emergency.test.tsx` › US5-AC7: saves an urgent request with status New and confirms the call-back                       | ✅ Pass |
 
 ### Supporting tests
 
-| Area          | Test (file › name)                                                                                                                                                                | Status  |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| Out of stock  | `price-comparison.test.ts` › out-of-stock offers are excluded from best match and cheapest                                                                                        | ✅ Pass |
-| Out of stock  | `price-comparison.test.ts` › out-of-stock offers are listed last on the Options page                                                                                              | ✅ Pass |
-| Out of stock  | `price-comparison.test.ts` › returns no best match when no pharmacy has the medicine in stock                                                                                     | ✅ Pass |
-| Sorting       | `price-comparison.test.ts` › Closest sorts pharmacies by distance                                                                                                                 | ✅ Pass |
-| Filters       | `price-comparison.test.ts` › Free delivery filter keeps only pharmacies with free delivery                                                                                        | ✅ Pass |
-| Filters       | `price-comparison.test.ts` › 24/7 filter keeps only pharmacies open 24/7                                                                                                          | ✅ Pass |
-| Filters       | `price-comparison.test.ts` › filters combine: free delivery and 24/7 together can leave no pharmacy                                                                               | ✅ Pass |
-| Totals        | `price-comparison.test.ts` › adds the drone fee (15,000 sum) to the subtotal                                                                                                      | ✅ Pass |
-| Totals        | `price-comparison.test.ts` › adds the courier fee (10,000 sum) to the subtotal                                                                                                    | ✅ Pass |
-| Totals        | `price-comparison.test.ts` › charges no delivery for an empty order                                                                                                               | ✅ Pass |
-| Health        | `health.test.ts` › does not flag Teraflu for an unrelated condition (asthma)                                                                                                      | ✅ Pass |
-| Health        | `health.test.ts` › lists every matching condition when several are ticked                                                                                                         | ✅ Pass |
-| Health        | `health.test.ts` › only reports conditions the medicine conflicts with (Fanigan: ulcer, kidney, asthma but not diabetes)                                                          | ✅ Pass |
-| Best match    | `pricing.test.ts` › lets price outweigh distance; sorts scores best first                                                                                                         | ✅ Pass |
-| Demo data     | `data.test.ts` › 6 consistency checks (offers, unique prices, design values, sum format, box colours)                                                                             | ✅ Pass |
-| Routing       | `app-routing.test.tsx` › matches a page for / instead of falling back to not found                                                                                                | ✅ Pass |
-| Privacy       | `privacy.test.ts` › consent rule (4 tests) and delete my data (3 tests) — see `docs/security.md`                                                                                  | ✅ Pass |
-| Privacy       | `privacy-store.test.tsx` › consent, logout and delete my data checked against the real store and `localStorage` (4 tests)                                                         | ✅ Pass |
-| Medicine page | `pricing.test.ts` › same medicine in other pharmacies: sorted cheapest first, difference sign, Lowest price / Best match badges, pack size, nothing to save when already cheapest | ✅ Pass |
-| Demo data     | `data.test.ts` › every medicine in ≥ 4 pharmacies with ≥ 3 prices; cheaper and dearer than the best match (5–25%)                                                                 | ✅ Pass |
-| Voice search  | `voice-search.test.tsx` › never stays in the listening state when the browser refuses to start                                                                                    | ✅ Pass |
-| Voice search  | `voice-search.test.tsx` › error codes → plain-English messages; recognised pieces joined into one phrase (2 tests)                                                                | ✅ Pass |
+| Area          | Test (file › name)                                                                                                                                                                                                   | Status  |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Out of stock  | `price-comparison.test.ts` › out-of-stock offers are excluded from best match and cheapest                                                                                                                           | ✅ Pass |
+| Out of stock  | `price-comparison.test.ts` › out-of-stock offers are listed last on the Options page                                                                                                                                 | ✅ Pass |
+| Out of stock  | `price-comparison.test.ts` › returns no best match when no pharmacy has the medicine in stock                                                                                                                        | ✅ Pass |
+| Sorting       | `price-comparison.test.ts` › Closest sorts pharmacies by distance                                                                                                                                                    | ✅ Pass |
+| Filters       | `price-comparison.test.ts` › Free delivery filter keeps only pharmacies with free delivery                                                                                                                           | ✅ Pass |
+| Filters       | `price-comparison.test.ts` › 24/7 filter keeps only pharmacies open 24/7                                                                                                                                             | ✅ Pass |
+| Filters       | `price-comparison.test.ts` › filters combine: free delivery and 24/7 together can leave no pharmacy                                                                                                                  | ✅ Pass |
+| Totals        | `price-comparison.test.ts` › adds the drone fee (15,000 sum) to the subtotal                                                                                                                                         | ✅ Pass |
+| Totals        | `price-comparison.test.ts` › adds the courier fee (10,000 sum) to the subtotal                                                                                                                                       | ✅ Pass |
+| Totals        | `price-comparison.test.ts` › charges no delivery for an empty order                                                                                                                                                  | ✅ Pass |
+| Health        | `health.test.ts` › does not flag Teraflu for an unrelated condition (asthma)                                                                                                                                         | ✅ Pass |
+| Health        | `health.test.ts` › lists every matching condition when several are ticked                                                                                                                                            | ✅ Pass |
+| Health        | `health.test.ts` › only reports conditions the medicine conflicts with (Fanigan: ulcer, kidney, asthma but not diabetes)                                                                                             | ✅ Pass |
+| Best match    | `pricing.test.ts` › lets price outweigh distance; sorts scores best first                                                                                                                                            | ✅ Pass |
+| Demo data     | `data.test.ts` › 6 consistency checks (offers, unique prices, design values, sum format, box colours)                                                                                                                | ✅ Pass |
+| Routing       | `app-routing.test.tsx` › matches a page for / instead of falling back to not found                                                                                                                                   | ✅ Pass |
+| Privacy       | `privacy.test.ts` › consent rule (4 tests) and delete my data (3 tests) — see `docs/security.md`                                                                                                                     | ✅ Pass |
+| Privacy       | `privacy-store.test.tsx` › consent, logout and delete my data checked against the real store and `localStorage` (4 tests)                                                                                            | ✅ Pass |
+| Medicine page | `pricing.test.ts` › same medicine in other pharmacies: sorted cheapest first, difference sign, Lowest price / Best match badges, pack size, nothing to save when already cheapest                                    | ✅ Pass |
+| Demo data     | `data.test.ts` › every medicine in ≥ 4 pharmacies with ≥ 3 prices; cheaper and dearer than the best match (5–25%)                                                                                                    | ✅ Pass |
+| Voice search  | `voice-search.test.tsx` › never stays in the listening state when the browser refuses to start                                                                                                                       | ✅ Pass |
+| Voice search  | `voice-search.test.tsx` › error codes → plain-English messages; recognised pieces joined into one phrase (2 tests)                                                                                                   | ✅ Pass |
+| Requests      | `requests.test.ts` › short phone and quantity outside 1–20 rejected; medicine outside the catalogue allowed; catalogue match in any case; suggestions by name or symptom (4 tests)                                   | ✅ Pass |
+| Emergency     | `emergency.test.tsx` › conditions hidden without consent, Log in hint when logged out; location unavailable / no geolocation messages; coordinate and accuracy formatting; form prefilled from the profile (4 tests) | ✅ Pass |
 
 **Do the tests really catch bugs?** As a check, we broke the code on purpose (reversed the
 "Cheapest" sort and switched off the health check). The US1-AC2 and US2-AC1 tests then failed,
-and passed again once the code was restored.
+and passed again once the code was restored. For the Emergency screen we did the same: replacing the
+`tel:103` link, reversing the request sort and removing the "location blocked" message made
+US5-AC1, US4-AC3 and US5-AC5 fail.
 
 ## How to run the tests
 
@@ -95,15 +118,6 @@ Local run on 30 November 2026 (Windows 11, Node 24.14.0, npm 11.9.0), command
 
 ```text
  RUN  v4.1.12
- ✓ src/test/tracking.test.ts > tracking from the order's creation time > is packaging right after the order
- ✓ src/test/tracking.test.ts > tracking from the order's creation time > is on the way after packaging, halfway along the route after half the travel time
- ✓ src/test/tracking.test.ts > tracking from the order's creation time > is delivered after packaging and travel time
- ✓ src/test/tracking.test.ts > tracking from the order's creation time > continues where it would be when the user comes back later (no restart)
- ✓ src/test/tracking.test.ts > tracking from the order's creation time > never shows less than the status the admin set
- ✓ src/test/tracking.test.ts > tracking from the order's creation time > knows which orders are still current
- ✓ src/test/tracking.test.ts > tracking from the order's creation time > syncs saved statuses with the clock and keeps the same array when nothing changed
- ✓ src/test/tracking.test.ts > delivery window and route > shows a time window like 10:02–10:09 for drones and a longer one for couriers
- ✓ src/test/tracking.test.ts > delivery window and route > starts the route at the pharmacy and ends it at the home
  ✓ src/test/address.test.ts > address validation > accepts an address with city, district, street and house number
  ✓ src/test/address.test.ts > address validation > uses Tashkent as the default city
  ✓ src/test/address.test.ts > address validation > asks for every required field on an empty form
@@ -155,6 +169,26 @@ Local run on 30 November 2026 (Windows 11, Node 24.14.0, npm 11.9.0), command
  ✓ src/test/voice-search.test.tsx > US3: voice search > never stays in the listening state when the browser refuses to start
  ✓ src/test/voice-search.test.tsx > voice helpers > maps error codes to plain-English messages
  ✓ src/test/voice-search.test.tsx > voice helpers > joins recognised pieces into one tidy phrase
+ ✓ src/test/emergency.test.tsx > US5: call ambulance > US5-AC1: asks first, and the confirm button is a real tel:103 link
+ ✓ src/test/emergency.test.tsx > US5: call ambulance > US5-AC2: always shows 103 large, with a hint for computers
+ ✓ src/test/emergency.test.tsx > US5: what to tell the operator > US5-AC3: shows the default address and health conditions only with consent
+ ✓ src/test/emergency.test.tsx > US5: what to tell the operator > hides health conditions without consent and shows a hint when logged out
+ ✓ src/test/emergency.test.tsx > US5: what to tell the operator > US5-AC4: shows rounded coordinates and accuracy with a Copy button
+ ✓ src/test/emergency.test.tsx > US5: what to tell the operator > US5-AC5: explains a blocked location permission in plain English
+ ✓ src/test/emergency.test.tsx > US5: what to tell the operator > explains when the location is unavailable or the browser has no geolocation
+ ✓ src/test/emergency.test.tsx > US5: what to tell the operator > formats coordinates to 5 decimals and accuracy in m or km
+ ✓ src/test/emergency.test.tsx > US5: urgent phone order form > US5-AC6: shows red messages for empty required fields and saves nothing
+ ✓ src/test/emergency.test.tsx > US5: urgent phone order form > US5-AC7: saves an urgent request with status New and confirms the call-back
+ ✓ src/test/emergency.test.tsx > US5: urgent phone order form > prefills name, phone and address from the profile
+ ✓ src/test/tracking.test.ts > tracking from the order's creation time > is packaging right after the order
+ ✓ src/test/tracking.test.ts > tracking from the order's creation time > is on the way after packaging, halfway along the route after half the travel time
+ ✓ src/test/tracking.test.ts > tracking from the order's creation time > is delivered after packaging and travel time
+ ✓ src/test/tracking.test.ts > tracking from the order's creation time > continues where it would be when the user comes back later (no restart)
+ ✓ src/test/tracking.test.ts > tracking from the order's creation time > never shows less than the status the admin set
+ ✓ src/test/tracking.test.ts > tracking from the order's creation time > knows which orders are still current
+ ✓ src/test/tracking.test.ts > tracking from the order's creation time > syncs saved statuses with the clock and keeps the same array when nothing changed
+ ✓ src/test/tracking.test.ts > delivery window and route > shows a time window like 10:02–10:09 for drones and a longer one for couriers
+ ✓ src/test/tracking.test.ts > delivery window and route > starts the route at the pharmacy and ends it at the home
  ✓ src/test/privacy.test.ts > consent rule > does not save health conditions without consent
  ✓ src/test/privacy.test.ts > consent rule > saves health conditions with consent
  ✓ src/test/privacy.test.ts > consent rule > drops conditions from a saved user who never gave consent
@@ -174,6 +208,16 @@ Local run on 30 November 2026 (Windows 11, Node 24.14.0, npm 11.9.0), command
  ✓ src/test/health.test.ts > US2: health warnings (getWarnings) > does not flag Teraflu for an unrelated condition (asthma)
  ✓ src/test/health.test.ts > US2: health warnings (getWarnings) > lists every matching condition when several are ticked
  ✓ src/test/health.test.ts > US2: health warnings (getWarnings) > only reports conditions the medicine conflicts with (Fanigan: ulcer, kidney, asthma but not diabetes)
+ ✓ src/test/requests.test.ts > US4: urgent phone order validation > US4-AC1: accepts a complete form
+ ✓ src/test/requests.test.ts > US4: urgent phone order validation > US4-AC1: gives a clear message for every missing required field
+ ✓ src/test/requests.test.ts > US4: urgent phone order validation > rejects a short phone number and quantities outside 1–20
+ ✓ src/test/requests.test.ts > US4: urgent phone order validation > allows a medicine that is not in our catalogue
+ ✓ src/test/requests.test.ts > US4: saving an urgent request > US4-AC2: saves type 'urgent', status 'New', the time and the trimmed form
+ ✓ src/test/requests.test.ts > US4: saving an urgent request > links a catalogue medicine typed in any case, and keeps a typed one as it is
+ ✓ src/test/requests.test.ts > US4: saving an urgent request > suggests catalogue medicines by name or symptom
+ ✓ src/test/requests.test.ts > US4: requests in the admin panel > US4-AC3: shows urgent requests first, then the newest first
+ ✓ src/test/requests.test.ts > US4: requests in the admin panel > US4-AC4: changes the status New → Called back → Closed and counts the New ones
+ ✓ src/test/app-routing.test.tsx > App routing > matches a page for / instead of falling back to not found
  ✓ src/test/navigation.test.ts > Back button fallback (no browser history) > /medicine/fanigan goes to /home
  ✓ src/test/navigation.test.ts > Back button fallback (no browser history) > /compare/fanigan goes to /medicine/fanigan
  ✓ src/test/navigation.test.ts > Back button fallback (no browser history) > /cart goes to /home
@@ -187,7 +231,6 @@ Local run on 30 November 2026 (Windows 11, Node 24.14.0, npm 11.9.0), command
  ✓ src/test/navigation.test.ts > Back button fallback (no browser history) > /success/PG-123456 goes to /home
  ✓ src/test/navigation.test.ts > Back button fallback (no browser history) > /admin goes to /home
  ✓ src/test/navigation.test.ts > Back button fallback (no browser history) > is hidden on the welcome page and home, shown everywhere else
- ✓ src/test/app-routing.test.tsx > App routing > matches a page for / instead of falling back to not found
- Test Files  12 passed (12)
-      Tests  93 passed (93)
+ Test Files  14 passed (14)
+      Tests  113 passed (113)
 ```

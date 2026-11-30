@@ -18,8 +18,7 @@ The code was originally generated with Lovable and exported. This repository
 
 - **All data is mock/demo data.** There is no backend; app state lives in the browser
   (`localStorage`, key `pharmago-v4`; bump `STORAGE_KEY` in `src/lib/privacy.ts` when saved data changes shape).
-- **English only**, with no language switcher. "Ask AI", "Call operator" and the
-  Emergency buttons are intentional **"Coming soon" placeholders** (they call `soon()` from
+- **English only**, with no language switcher. "Ask AI" and "Call operator" are intentional **"Coming soon" placeholders** (they call `soon()` from
   `src/components/Shell.tsx`, which shows a toast).
 
 ## Tech stack
@@ -51,19 +50,25 @@ src/
     orders.tsx       /orders              current orders (→ tracking) and past orders (→ details)
     track.$orderId.tsx /track/:id         live tracking: SVG map + drone/courier + status card
     order.$orderId.tsx /order/:id         past order details (items, address, payment, rating)
-    saved.tsx, profile.tsx, login.tsx, emergency.tsx, admin.tsx (stock + drone fleet)
+    emergency.tsx    /emergency           call 103 (confirm dialog, tel:), what to tell the
+                     operator (address, conditions, location), urgent phone order form
+    saved.tsx, profile.tsx, login.tsx, admin.tsx (orders, requests, stock, drone fleet)
   components/        Shell (header with sticky Back row, bottom nav, Logo, PageTitle, Stars,
                      soon(), Footer), BackButton (history back, or parent page),
                      MedicineCard, MedicineImage (photo or generated box), Pharmacy (logo,
                      stars, Contact toast), HealthWarning, Privacy (consent checkbox,
                      Delete my data), AddressForm (registration, Profile, checkout),
-                     SavedAddresses (Profile), SearchBar, ui/ (shadcn)
+                     SavedAddresses (Profile), SearchBar, Emergency (CallAmbulance,
+                     OperatorInfo, UrgentOrderForm), ui/ (shadcn)
   assets/products/   product photos
   lib/
     data.ts          mock MEDICINES, PHARMACIES, OFFERS (medicine × pharmacy: price, stock,
                      origin, dates), CONDITIONS, CATEGORIES, DELIVERY, formatSum ("35,000 sum")
     pricing.ts       bestOffer, cheapestOffer, compareOptions (sort/filter), orderTotals
     health.ts        getWarnings(medicine, conditions)
+    requests.ts      operator requests (type "urgent"; "callback" next): validation, create,
+                     sort (urgent first, newest first), status New → Called back → Closed
+    location.ts      useMyLocation (Geolocation API, shown on screen only), formatCoords
     voice.ts         voice search: useVoiceSearch (Web Speech API, en-US), plain-English errors
     privacy.ts       STORAGE_KEY, consent rule, deleteMyData, removeLegacyData
     address.ts       Address type, validateAddress, formatAddress, add/update/remove/default
@@ -83,7 +88,8 @@ docs/security.md     main privacy risk, our response, checks, limitations
 Keep logic that can be tested (prices, sorting, warnings, totals) in `src/lib`, not in components.
 Voice search is the one exception to "no other hosts": Chrome sends the audio to Google's speech
 service, which the Privacy page discloses; the mic button is hidden where the API is missing.
-Contact buttons never use `tel:` links — demo numbers may belong to real people.
+Contact buttons never use `tel:` links — demo numbers may belong to real people. The only
+exception is the real ambulance number 103 on the Emergency screen, behind a confirmation dialog.
 
 **Privacy:** health conditions are only stored with consent (`user.healthConsent`; enforced in
 the store). The app must make **no requests to other hosts**: no analytics, no CDN scripts, no
@@ -109,7 +115,7 @@ npm run format     # prettier --write . (run before committing)
    high contrast. Do not add clutter, small fonts or hidden gestures.
 2. **All data is mock.** Do not add a real backend, real payments or external APIs; keep data in
    `src/lib/data.ts` and state in `src/lib/store.tsx` (localStorage).
-3. **Placeholders stay placeholders.** Ask AI, Call operator and Emergency remain
+3. **Placeholders stay placeholders.** Ask AI and Call operator remain
    "Coming soon" unless a task explicitly says otherwise. Do not add language switchers.
 4. **Every task ends with a working build and exactly one commit:** run `npm run build` and
    `npm test` before committing.

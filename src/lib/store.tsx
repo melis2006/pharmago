@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Address } from "./address";
 import { OFFERS, offersFor, type Condition, type Offer } from "./data";
 import { bestOffer as pickBestOffer } from "./pricing";
+import type { ServiceRequest } from "./requests";
 import { deleteMyData, removeLegacyData, sanitizeUser, STORAGE_KEY } from "./privacy";
 import { syncOrderStatuses, type OrderStatus } from "./tracking";
 
@@ -42,6 +43,9 @@ type State = {
   recent: string[];
   user: User | null;
   orders: Order[];
+  // Requests to the operator (urgent phone orders), newest added first. Data saved before this
+  // field existed still loads: missing fields fall back to `initial` below.
+  requests: ServiceRequest[];
   addresses: Address[]; // exactly one isDefault when not empty (see src/lib/address.ts)
   cards: Card[];
   offers: Offer[];
@@ -55,6 +59,7 @@ const initial: State = {
   recent: ["Paracetamol", "Headache", "Vitamin C"],
   user: null,
   orders: [],
+  requests: [],
   addresses: [], // entered by the user during registration, in Profile or at checkout
   cards: [],
   offers: OFFERS,

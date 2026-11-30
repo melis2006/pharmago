@@ -25,6 +25,10 @@ function Privacy() {
             <li>
               Your <b>cart</b>, <b>saved medicines</b> and <b>orders</b>
             </li>
+            <li>
+              <b>Urgent phone orders</b> you send from the Emergency screen (name, phone, medicine,
+              address and note)
+            </li>
             <li>Delivery addresses and the last 4 digits of cards you add</li>
           </ul>
           <p className="mt-2">We do not store your password.</p>
@@ -44,6 +48,10 @@ function Privacy() {
             <b>Voice search</b> uses your browser's built-in speech recognition. In some browsers
             (for example Chrome) the audio is processed by the browser maker's service. PharmaGO
             itself does not record or store audio.
+          </p>
+          <p className="mt-2">
+            <b>Your location</b> ("Show my location" on the Emergency screen) is only shown on your
+            screen so you can read it to the operator. It is never stored or sent.
           </p>
         </Section>
 
