@@ -40,6 +40,11 @@ function Privacy() {
             If other people use this device, they can see your data. Use <b>Delete my data</b> below
             when you are done.
           </p>
+          <p className="mt-2">
+            <b>Voice search</b> uses your browser's built-in speech recognition. In some browsers
+            (for example Chrome) the audio is processed by the browser maker's service. PharmaGO
+            itself does not record or store audio.
+          </p>
         </Section>
 
         <Section title="Why we keep your health conditions">
