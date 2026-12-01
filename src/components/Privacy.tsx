@@ -71,7 +71,7 @@ export function DeleteMyDataButton({ className = "" }: { className?: string }) {
             <DialogTitle className="text-2xl">Delete all your data?</DialogTitle>
             <DialogDescription className="text-lg text-foreground">
               This removes your name, phone, health conditions, cart, saved medicines, addresses,
-              cards, orders and urgent requests from this device. It cannot be undone.
+              cards, orders and requests to the operator from this device. It cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">

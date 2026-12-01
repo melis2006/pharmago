@@ -18,8 +18,9 @@ The code was originally generated with Lovable and exported. This repository
 
 - **All data is mock/demo data.** There is no backend; app state lives in the browser
   (`localStorage`, key `pharmago-v4`; bump `STORAGE_KEY` in `src/lib/privacy.ts` when saved data changes shape).
-- **English only**, with no language switcher. "Ask AI" and "Call operator" are intentional **"Coming soon" placeholders** (they call `soon()` from
-  `src/components/Shell.tsx`, which shows a toast).
+- **English only**, with no language switcher. "Ask AI" is an intentional **"Coming soon"
+  placeholder** (it calls `soon()` from `src/components/Shell.tsx`, which shows a toast). "Call
+  me back" (Need help? on Home, Support on tracking) saves a demo request for the admin panel.
 
 ## Tech stack
 
@@ -59,15 +60,16 @@ src/
                      stars, Contact toast), HealthWarning, Privacy (consent checkbox,
                      Delete my data), AddressForm (registration, Profile, checkout),
                      SavedAddresses (Profile), SearchBar, Emergency (CallAmbulance,
-                     OperatorInfo, UrgentOrderForm), ui/ (shadcn)
+                     OperatorInfo, UrgentOrderForm), CallbackForm (+ SupportButton),
+                     FormField (shared large form field), ui/ (shadcn)
   assets/products/   product photos
   lib/
     data.ts          mock MEDICINES, PHARMACIES, OFFERS (medicine × pharmacy: price, stock,
                      origin, dates), CONDITIONS, CATEGORIES, DELIVERY, formatSum ("35,000 sum")
     pricing.ts       bestOffer, cheapestOffer, compareOptions (sort/filter), orderTotals
     health.ts        getWarnings(medicine, conditions)
-    requests.ts      operator requests (type "urgent"; "callback" next): validation, create,
-                     sort (urgent first, newest first), status New → Called back → Closed
+    requests.ts      operator requests ("urgent", "callback"): validation, create, sort
+                     (urgent first, then callback; newest first), status New → Called back → Closed
     location.ts      useMyLocation (Geolocation API, shown on screen only), formatCoords
     voice.ts         voice search: useVoiceSearch (Web Speech API, en-US), plain-English errors
     privacy.ts       STORAGE_KEY, consent rule, deleteMyData, removeLegacyData
@@ -115,7 +117,7 @@ npm run format     # prettier --write . (run before committing)
    high contrast. Do not add clutter, small fonts or hidden gestures.
 2. **All data is mock.** Do not add a real backend, real payments or external APIs; keep data in
    `src/lib/data.ts` and state in `src/lib/store.tsx` (localStorage).
-3. **Placeholders stay placeholders.** Ask AI and Call operator remain
+3. **Placeholders stay placeholders.** Ask AI remains
    "Coming soon" unless a task explicitly says otherwise. Do not add language switchers.
 4. **Every task ends with a working build and exactly one commit:** run `npm run build` and
    `npm test` before committing.

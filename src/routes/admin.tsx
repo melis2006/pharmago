@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { PhoneIncoming } from "lucide-react";
 import { toast } from "sonner";
 import { BackButton } from "@/components/BackButton";
 import { Logo } from "@/components/Shell";
@@ -8,6 +9,7 @@ import { formatSum, getMedicine, PHARMACIES, type Offer } from "@/lib/data";
 import {
   countNew,
   formatRequestTime,
+  preferredTimeLabel,
   REQUEST_STATUSES,
   REQUEST_TYPE_LABEL,
   requestSubject,
@@ -125,10 +127,12 @@ function Panel() {
               >
                 <div className="min-w-0 flex-1 space-y-1 text-lg">
                   <p className="flex flex-wrap items-center gap-2">
-                    {r.type === "urgent" && (
+                    {r.type === "urgent" ? (
                       <span className="rounded-md bg-destructive px-2 py-0.5 text-base font-extrabold tracking-wide text-destructive-foreground">
                         URGENT
                       </span>
+                    ) : (
+                      <PhoneIncoming className="h-5 w-5 text-primary" aria-hidden />
                     )}
                     <span className="font-bold">{REQUEST_TYPE_LABEL[r.type]}</span>
                   </p>
@@ -136,16 +140,35 @@ function Panel() {
                   <p>
                     <b>{r.name}</b> · {r.phone}
                   </p>
-                  <p>
-                    <span className="text-muted-foreground">Medicine:</span> {requestSubject(r)}
-                  </p>
-                  <p>
-                    <span className="text-muted-foreground">Address:</span> {r.address}
-                  </p>
-                  {r.note && (
-                    <p>
-                      <span className="text-muted-foreground">Note:</span> {r.note}
-                    </p>
+                  {r.type === "urgent" ? (
+                    <>
+                      <p>
+                        <span className="text-muted-foreground">Medicine:</span> {requestSubject(r)}
+                      </p>
+                      <p>
+                        <span className="text-muted-foreground">Address:</span> {r.address}
+                      </p>
+                      {r.note && (
+                        <p>
+                          <span className="text-muted-foreground">Note:</span> {r.note}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        <span className="text-muted-foreground">Question:</span> {requestSubject(r)}
+                      </p>
+                      <p>
+                        <span className="text-muted-foreground">Call:</span>{" "}
+                        {preferredTimeLabel(r.preferredTime)}
+                      </p>
+                      {r.orderId && (
+                        <p>
+                          <span className="text-muted-foreground">Order:</span> {r.orderId}
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
                 <label className="grid gap-1 text-base font-semibold sm:w-48">

@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   countNew,
+  createCallbackRequest,
   createUrgentRequest,
   matchMedicines,
   setRequestStatus,
   sortRequests,
+  validateCallback,
   validateUrgentOrder,
+  type CallbackInput,
   type ServiceRequest,
   type UrgentOrderInput,
 } from "@/lib/requests";
@@ -99,7 +102,6 @@ describe("US4: requests in the admin panel", () => {
     const newer = req("new", 3000);
     const middle = req("mid", 2000);
     expect(sortRequests([older, newer, middle]).map((r) => r.id)).toEqual(["new", "mid", "old"]);
-    // Callback requests (next task) will get a lower priority than urgent ones; the sort keys on type first.
   });
 
   it("US4-AC4: changes the status New → Called back → Closed and counts the New ones", () => {
@@ -111,5 +113,75 @@ describe("US4: requests in the admin panel", () => {
     list = setRequestStatus(list, "a", "Closed");
     expect(list.find((r) => r.id === "a")?.status).toBe("Closed");
     expect(list.find((r) => r.id === "b")?.status).toBe("New");
+  });
+});
+
+const callback: CallbackInput = {
+  name: "Akmal",
+  phone: "+998 93 555 44 33",
+  preferredTime: "evening",
+  question: "Can I take Fanigan with tea?",
+};
+
+describe("US6: call me back requests", () => {
+  it("US6-AC1: accepts a complete form; the question is optional", () => {
+    expect(validateCallback(callback)).toEqual({});
+    expect(validateCallback({ ...callback, question: "" })).toEqual({});
+  });
+
+  it("US6-AC1: asks for the name and a full phone number with clear messages", () => {
+    expect(validateCallback({ ...callback, name: "  ", phone: "+998 " })).toEqual({
+      name: "Please enter your name.",
+      phone: "Please enter your full phone number, for example +998 90 123 45 67.",
+    });
+    expect(validateCallback({ ...callback, phone: "" }).phone).toBe(
+      "Please enter your phone number.",
+    );
+    expect(validateCallback({ ...callback, question: "x".repeat(301) }).question).toBe(
+      "Please use at most 300 characters.",
+    );
+  });
+
+  it("US6-AC2: saves type 'callback', status 'New', the time, preferred time and question", () => {
+    expect(
+      createCallbackRequest({ ...callback, name: " Akmal " }, { now: 5000, id: "C1" }),
+    ).toEqual({
+      id: "C1",
+      type: "callback",
+      status: "New",
+      createdAt: 5000,
+      name: "Akmal",
+      phone: "+998 93 555 44 33",
+      preferredTime: "evening",
+      question: "Can I take Fanigan with tea?",
+    });
+  });
+
+  it("US6-AC3: keeps the order number when sent from an order", () => {
+    expect(createCallbackRequest(callback, { orderId: "PG-1234" }).orderId).toBe("PG-1234");
+    expect(createCallbackRequest(callback)).not.toHaveProperty("orderId");
+  });
+
+  it("US6-AC4: lists urgent requests first, then call-backs, each newest first", () => {
+    const list: ServiceRequest[] = [
+      createCallbackRequest(callback, { now: 4000, id: "cb-new" }),
+      req("urgent-old", 1000),
+      createCallbackRequest(callback, { now: 2000, id: "cb-old" }),
+      req("urgent-new", 3000),
+    ];
+    expect(sortRequests(list).map((r) => r.id)).toEqual([
+      "urgent-new",
+      "urgent-old",
+      "cb-new",
+      "cb-old",
+    ]);
+  });
+
+  it("US6-AC5: call-backs use the same statuses and count as New", () => {
+    let list: ServiceRequest[] = [createCallbackRequest(callback, { id: "c" }), req("u", 1)];
+    expect(countNew(list)).toBe(2);
+    list = setRequestStatus(list, "c", "Called back");
+    expect(list[0]?.status).toBe("Called back");
+    expect(countNew(list)).toBe(1);
   });
 });

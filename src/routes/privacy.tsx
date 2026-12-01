@@ -29,6 +29,10 @@ function Privacy() {
               <b>Urgent phone orders</b> you send from the Emergency screen (name, phone, medicine,
               address and note)
             </li>
+            <li>
+              <b>Call-back requests</b> ("Call me back" and Support): name, phone, when to call,
+              your question and the order number if you asked about an order
+            </li>
             <li>Delivery addresses and the last 4 digits of cards you add</li>
           </ul>
           <p className="mt-2">We do not store your password.</p>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import drone from "@/assets/drone.jpg";
 import promoBanner from "@/assets/products/promo-banner.jpg";
 import { MedicineCard } from "@/components/MedicineCard";
+import { CallbackForm } from "@/components/CallbackForm";
 import { CourierIcon, DroneIcon } from "@/components/Order";
 import { SearchBar } from "@/components/SearchBar";
 import { Shell, soon } from "@/components/Shell";
@@ -24,6 +25,12 @@ export const Route = createFileRoute("/home")({
 
 function HomePage() {
   const [help, setHelp] = useState(false);
+  // The Need help? popup first offers its choices, then shows the "Call me back" form.
+  const [callback, setCallback] = useState(false);
+  const openHelp = (open: boolean) => {
+    setHelp(open);
+    if (!open) setCallback(false);
+  };
   const { orders } = useStore();
   // Newest order that is not delivered yet (statuses follow the clock, see src/lib/tracking.ts).
   const current = orders.find((o) => o.status !== "Delivered");
@@ -131,19 +138,25 @@ function HomePage() {
         </div>
       </section>
 
-      <Dialog open={help} onOpenChange={setHelp}>
-        <DialogContent>
+      <Dialog open={help} onOpenChange={openHelp}>
+        <DialogContent className="max-h-[92vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-2xl">How can we help?</DialogTitle>
+            <DialogTitle className="text-2xl">
+              {callback ? "Call me back" : "How can we help?"}
+            </DialogTitle>
           </DialogHeader>
-          <div className="grid gap-3">
-            <Button size="xl" onClick={() => soon("Ask AI")}>
-              <Bot /> Ask AI (our robot)
-            </Button>
-            <Button size="xl" variant="outline" onClick={() => soon("Call operator")}>
-              <Phone /> Call operator
-            </Button>
-          </div>
+          {callback ? (
+            <CallbackForm onClose={() => openHelp(false)} />
+          ) : (
+            <div className="grid gap-3">
+              <Button size="xl" onClick={() => soon("Ask AI")}>
+                <Bot /> Ask AI (our robot)
+              </Button>
+              <Button size="xl" variant="outline" onClick={() => setCallback(true)}>
+                <Phone /> Call me back
+              </Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </Shell>

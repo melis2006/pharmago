@@ -1,17 +1,18 @@
 // Requests people send to the PharmaGO operator (pure, unit-tested). Saved in this browser's
-// store next to orders. Only "urgent" exists now; "callback" requests come next and reuse
-// everything here except the form.
+// store next to orders. Types: "urgent" (urgent phone order from the Emergency screen) and
+// "callback" ("Call me back" from Need help? or the tracking page's Support button).
 import { MEDICINES } from "./data";
 
-export type RequestType = "urgent";
+export type RequestType = "urgent" | "callback";
 export type RequestStatus = "New" | "Called back" | "Closed";
 export const REQUEST_STATUSES: RequestStatus[] = ["New", "Called back", "Closed"];
 
 export const REQUEST_TYPE_LABEL: Record<RequestType, string> = {
   urgent: "Urgent medicine order",
+  callback: "Call back",
 };
 // Lower number = shown first in the admin list.
-const PRIORITY: Record<RequestType, number> = { urgent: 0 };
+const PRIORITY: Record<RequestType, number> = { urgent: 0, callback: 1 };
 
 type RequestBase = {
   id: string;
@@ -20,22 +21,40 @@ type RequestBase = {
   createdAt: number;
   name: string;
   phone: string;
-  address: string;
-  note: string;
 };
 
 export type UrgentRequest = RequestBase & {
   type: "urgent";
+  address: string;
+  note: string;
   medicine: string; // catalogue name, or what the person typed
   medicineId?: string; // set when it matches our catalogue
   quantity: number;
 };
 
-export type ServiceRequest = UrgentRequest;
+export type PreferredTime = "asap" | "morning" | "afternoon" | "evening";
+export const PREFERRED_TIMES: { id: PreferredTime; label: string }[] = [
+  { id: "asap", label: "As soon as possible" },
+  { id: "morning", label: "Morning" },
+  { id: "afternoon", label: "Afternoon" },
+  { id: "evening", label: "Evening" },
+];
+export const preferredTimeLabel = (t: PreferredTime) =>
+  PREFERRED_TIMES.find((p) => p.id === t)?.label ?? t;
 
-// What the request is about, for lists: "Fanigan 200 mg × 2".
+export type CallbackRequest = RequestBase & {
+  type: "callback";
+  preferredTime: PreferredTime;
+  question: string; // may be empty
+  orderId?: string; // set when sent from an order's tracking page
+};
+
+export type ServiceRequest = UrgentRequest | CallbackRequest;
+
+// What the request is about, for lists: "Fanigan 200 mg × 2" or the question.
 export function requestSubject(r: ServiceRequest): string {
-  return `${r.medicine} × ${r.quantity}`;
+  if (r.type === "urgent") return `${r.medicine} × ${r.quantity}`;
+  return r.question || "No question given";
 }
 
 export function sortRequests(list: readonly ServiceRequest[]): ServiceRequest[] {
@@ -104,16 +123,21 @@ export function matchMedicines(text: string, limit = 5) {
   ).slice(0, limit);
 }
 
-// One plain-English message per wrong field; an empty object means the form can be sent.
-export function validateUrgentOrder(input: UrgentOrderInput): UrgentOrderErrors {
-  const e: UrgentOrderErrors = {};
-  const name = input.name.trim();
+// Name and phone, checked the same way on every request form.
+function validateContact(input: { name: string; phone: string }) {
+  const e: { name?: string; phone?: string } = {};
   const digits = input.phone.replace(/\D/g, "");
-  const qty = input.quantity.trim();
-  if (!name) e.name = "Please enter your name.";
+  if (!input.name.trim()) e.name = "Please enter your name.";
   if (!digits) e.phone = "Please enter your phone number.";
   else if (digits.length < 9 || digits.length > 15)
     e.phone = "Please enter your full phone number, for example +998 90 123 45 67.";
+  return e;
+}
+
+// One plain-English message per wrong field; an empty object means the form can be sent.
+export function validateUrgentOrder(input: UrgentOrderInput): UrgentOrderErrors {
+  const e: UrgentOrderErrors = validateContact(input);
+  const qty = input.quantity.trim();
   if (!input.medicine.trim()) e.medicine = "Please choose or type a medicine.";
   if (!/^\d+$/.test(qty) || Number(qty) < 1 || Number(qty) > MAX_QUANTITY)
     e.quantity = `Please enter a quantity from 1 to ${MAX_QUANTITY}.`;
@@ -145,5 +169,46 @@ export function createUrgentRequest(
     note: input.note.trim(),
   };
   if (match) request.medicineId = match.id;
+  return request;
+}
+
+// ---- "Call me back" form ----
+
+export type CallbackInput = {
+  name: string;
+  phone: string;
+  preferredTime: PreferredTime;
+  question: string;
+};
+export type CallbackErrors = Partial<Record<keyof CallbackInput, string>>;
+
+export const CALLBACK_MAX_LENGTH = { name: 60, phone: 20, question: 300 } as const;
+
+export function validateCallback(input: CallbackInput): CallbackErrors {
+  const e: CallbackErrors = validateContact(input);
+  for (const key of Object.keys(CALLBACK_MAX_LENGTH) as (keyof typeof CALLBACK_MAX_LENGTH)[]) {
+    if (!e[key] && input[key].trim().length > CALLBACK_MAX_LENGTH[key])
+      e[key] = `Please use at most ${CALLBACK_MAX_LENGTH[key]} characters.`;
+  }
+  if (!PREFERRED_TIMES.some((p) => p.id === input.preferredTime))
+    e.preferredTime = "Please choose when we should call.";
+  return e;
+}
+
+export function createCallbackRequest(
+  input: CallbackInput,
+  opts: { orderId?: string | undefined; now?: number; id?: string } = {},
+): CallbackRequest {
+  const request: CallbackRequest = {
+    id: opts.id ?? newRequestId(),
+    type: "callback",
+    status: "New",
+    createdAt: opts.now ?? Date.now(),
+    name: input.name.trim(),
+    phone: input.phone.trim(),
+    preferredTime: input.preferredTime,
+    question: input.question.trim(),
+  };
+  if (opts.orderId) request.orderId = opts.orderId;
   return request;
 }

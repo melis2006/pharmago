@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Bike, Check, Headphones, Home, MapPin, Package, Phone, Plus } from "lucide-react";
+import { Bike, Check, Home, MapPin, Package, Phone, Plus } from "lucide-react";
 import type { ReactNode } from "react";
+import { SupportButton } from "@/components/CallbackForm";
 import { DroneIcon, RatingStars } from "@/components/Order";
 import { Shell, soon } from "@/components/Shell";
 import { TrackingMap } from "@/components/TrackingMap";
@@ -104,14 +105,10 @@ function InProgress({ order, state }: { order: Order; state: ReturnType<typeof t
       </p>
 
       <div className="grid grid-cols-2 gap-3">
-        <Button
-          size="xl"
-          variant="outline"
+        <SupportButton
+          orderId={order.id}
           className="h-auto min-h-16 whitespace-normal px-4 py-3 text-center"
-          onClick={() => soon("Support")}
-        >
-          <Headphones /> Support
-        </Button>
+        />
         <Button
           size="xl"
           className="h-auto min-h-16 whitespace-normal px-4 py-3 text-center"
