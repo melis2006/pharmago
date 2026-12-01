@@ -29,3 +29,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local Claude Code files (dev-server launch config, personal settings)
+.claude/launch.json
+.claude/settings.local.json

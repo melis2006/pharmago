@@ -4,7 +4,7 @@ Responsive web app (mobile + desktop) for elderly users in Tashkent: search medi
 compare prices across pharmacies, and order delivery by drone or courier.
 University MVP — all data is demo data stored in the browser (localStorage).
 
-**Live demo:** _https://YOUR-PROJECT.vercel.app_ (add the link after the first deploy)
+**Live demo:** https://pharmago-sooty.vercel.app/
 
 ## Development
 
